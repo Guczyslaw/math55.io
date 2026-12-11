@@ -50,10 +50,10 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:11px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--card)}
 .btn kbd{background:transparent;opacity:.7}
 @media(max-width:600px){.asks{font-size:19px}.card{padding:22px 18px}main{padding:20px 16px 60px}header{padding:14px 16px 0}}
-</style></head><body>
+.acct{justify-content:flex-end;align-items:center;gap:6px 12px;margin-top:6px;min-height:0}.acct:has(#acct:empty){display:none}.who{font-size:13px;color:var(--mut);margin-right:4px}#acctmsg{font-size:12.5px}</style></head><body>
 <header><div class="top"><h1>Math 55 Proof Gym</h1>
 <span class="stat">Rank <b id="rank"></b></span><span class="stat">XP <b id="xp">0</b></span><span class="stat">Combo <b id="combo">0</b></span><span class="stat">Mastered <b id="mast">0</b>/<span id="tot"></span></span></div>
-<div class="bar"><i id="pbar"></i></div></header>
+<div class="top acct"><span id="acctmsg" class="stat"></span><span id="acct"></span></div><div class="bar"><i id="pbar"></i></div></header>
 <main>
 <div class="chips" id="chips"></div>
 <div style="margin-bottom:10px"><label class="stat">Drill type <select id="mode"><option value="smart">Smart ladder (recommended)</option><option value="mc">Multiple choice only</option><option value="order">Rebuild the proof only</option><option value="recall">Open recall only</option></select></label>
@@ -74,7 +74,7 @@ const CARDS=[];DATA.forEach(h=>h.problems.forEach((p,i)=>CARDS.push({id:h.hw+'-'
 const RANKS=[[0,'Set'],[200,'Monoid'],[600,'Group'],[1200,'Subgroup'],[2100,'Normal subgroup'],[3300,'Sylow subgroup'],[4800,'Simple group'],[6500,'Irreducible rep'],[8500,'Character table'],[11000,'Monster group']];
 const KEY='m55gym.v1';let S={step:0,xp:0,combo:0,cards:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.cards)S=r}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cloud=null,cloudPush=()=>{};const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudPush()};
 const st=c=>S.cards[c.id]||(S.cards[c.id]={lv:0,due:0,seen:0});
 const $=id=>document.getElementById(id);let filt=0,cur=null,last=null,busy=null;
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -131,6 +131,31 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'&&e.key!
  else if(/^[1-6]$/.test(e.key)){if(busy==='g'){const b=document.querySelector('[data-g="'+['bad','mid','ok'][+e.key-1]+'"]');if(b)b.click()}else{const b=[...document.querySelectorAll('#stage .opt:not(.used)')].find(x=>x.querySelector('.k').textContent===e.key);if(b&&!b.disabled)b.click()}}
  else if(e.key.toLowerCase()==='h'&&$('hbtn'))$('hbtn').click()});
 show(pick());
+const FB={"apiKey": "AIzaSyDk7JPh6xz2VpAxF7lp0-eiD5yjhix3Xhc", "authDomain": "math55.firebaseapp.com", "projectId": "math55", "storageBucket": "math55.firebasestorage.app", "messagingSenderId": "894479029744", "appId": "1:894479029744:web:febee2fd8c5eba55477935"};
+(function(){if(!FB||location.hash==='#selftest')return;
+const box=$('acct'),UK='m55gym.uid';let au=null,tm=null,user=null;
+const ui=(msg)=>{box.innerHTML=user?'<span class="who">'+esc(user.email)+'</span><button class="chip" id="so">Sign out</button>':'<button class="chip on" id="si">Sign in with Harvard email</button>';
+ $('acctmsg').textContent=msg||(user?'':'Sign in to save your progress across devices.');
+ if(user)$('so').onclick=()=>au.signOut();else $('si').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});au.signInWithPopup(p).catch(e=>{if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')ui('Sign-in failed ('+e.code+').')})}};
+const push=()=>{if(!cloud)return;clearTimeout(tm);tm=setTimeout(()=>{const ref=cloud;if(!ref)return;ref.set({s:JSON.stringify(S),xp:S.xp||0,step:S.step||0,t:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>ui('Saved to your account.')).catch(e=>ui('Could not save ('+e.code+'). Progress is still kept in this browser.'))},1500)};
+cloudPush=push;
+const ld=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-',OK=/^[^@\s]+@([a-z0-9-]+\.)*harvard\.edu$/i;
+ld(V+'app-compat.js').then(()=>Promise.all([ld(V+'auth-compat.js'),ld(V+'firestore-compat.js')])).then(()=>{
+ firebase.initializeApp(FB);au=firebase.auth();const db=firebase.firestore();ui();
+ au.onAuthStateChanged(async u=>{
+  if(!u){user=null;cloud=null;ui(box.dataset.msg||'');box.dataset.msg='';return}
+  if(!OK.test(u.email||'')||!u.emailVerified){box.dataset.msg='Only Harvard email addresses can sign in.';await au.signOut();return}
+  user=u;ui('Syncing…');const ref=db.collection('progress').doc(u.uid);
+  try{const d=await ref.get();let r=null;if(d.exists){try{r=JSON.parse(d.data().s)}catch(e){}}if(!(r&&r.cards))r=null;
+   let prev=null;try{prev=localStorage.getItem(UK)}catch(e){}
+   if(prev&&prev!==u.uid)S=r||{step:0,xp:0,combo:0,cards:{}};
+   else if(r&&(r.step||0)>=(S.step||0))S=r;
+   try{localStorage.setItem(UK,u.uid)}catch(e){}
+   cloud=ref;save();last=null;show(pick());ui('Progress loaded from your account.')}
+  catch(e){ui('Could not load your progress ('+e.code+'). It is still kept in this browser.')}})
+}).catch(()=>{$('acctmsg').textContent='Sign-in is unavailable right now.'})})();
+
 if(location.hash==='#selftest'){let n=0,log={mc:0,order:0,recall:0};const tick=()=>{if(n++>400||CARDS.every(c=>st(c).lv>=3)){let bad=[];CARDS.forEach(c=>[c.asks,c.idea,c.hook,c.watch||''].concat(c.steps).forEach(x=>{const b=TEXERR;fmt(x);if(TEXERR>b)bad.push(c.id)}));document.title='TEST '+JSON.stringify({texbad:[...new Set(bad)],steps:S.step,mast:CARDS.filter(c=>st(c).lv>=3).length,total:CARDS.length,log,xp:S.xp});return}
  const nx=$('next');if(nx){nx.click();return tick()}
  const k=kind(cur);log[k]++;if(k==='mc'){document.querySelector('#stage .opt[data-c="1"]').click()}else if(k==='order'){for(let i=0;i<cur.steps.length;i++)document.querySelector('#bank .opt[data-i="'+i+'"]').click()}else{$('rev').click();document.querySelector('[data-g="ok"]').click()}tick()};S={step:0,xp:0,combo:0,cards:{}};last=null;show(pick());tick()}
