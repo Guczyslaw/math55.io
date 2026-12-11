@@ -50,11 +50,11 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:11px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--card)}
 .btn kbd{background:transparent;opacity:.7}
 @media(max-width:600px){.asks{font-size:19px}.card{padding:22px 18px}main{padding:20px 16px 60px}header{padding:14px 16px 0}}
-.acct{justify-content:flex-end;align-items:center;gap:6px 12px;margin-top:6px;min-height:0}.acct:has(#acct:empty){display:none}.who{font-size:13px;color:var(--mut);margin-right:4px}#acctmsg{font-size:12.5px}</style></head><body>
+.acct{justify-content:flex-end;align-items:center;gap:6px 12px;margin-top:6px;min-height:0}.acct:has(#acct:empty){display:none}.who{font-size:13px;color:var(--mut);margin-right:4px}#acctmsg{font-size:12.5px}#gate{display:none}body.locked main{display:none}body.locked #gate{display:block;max-width:520px;margin:64px auto;text-align:center}body.locked .top:not(.acct) .stat{display:none}.gp{color:var(--mut);font-size:14.5px;line-height:1.55;margin:14px 0}#gsi{font-size:15px;padding:11px 22px}#gsi:disabled{opacity:.5}@media(max-width:600px){body.locked #gate{margin:32px 16px}}</style></head><body>
 <header><div class="top"><h1>Math 55 Proof Gym</h1>
 <span class="stat">Rank <b id="rank"></b></span><span class="stat">XP <b id="xp">0</b></span><span class="stat">Combo <b id="combo">0</b></span><span class="stat">Mastered <b id="mast">0</b>/<span id="tot"></span></span></div>
 <div class="top acct"><span id="acctmsg" class="stat"></span><span id="acct"></span></div><div class="bar"><i id="pbar"></i></div></header>
-<main>
+<div id="gate" class="card"><div class="asks">Sign in to play</div><p class="gp">The Proof Gym is for Harvard students. Sign in with your Harvard Google account (for example your @college.harvard.edu address) to start. Your progress is saved to your account and follows you across devices.</p><button class="chip on" id="gsi" disabled>Loading…</button><p class="gp" id="gmsg" style="color:#b3261e"></p><p class="gp" style="font-size:12.5px">Signing in shares your email address with the person who runs this site.</p></div><main>
 <div class="chips" id="chips"></div>
 <div style="margin-bottom:10px"><label class="stat">Drill type <select id="mode"><option value="smart">Smart ladder (recommended)</option><option value="mc">Multiple choice only</option><option value="order">Rebuild the proof only</option><option value="recall">Open recall only</option></select></label>
 <button class="chip" id="reset" style="margin-left:8px">Reset progress</button></div>
@@ -133,10 +133,11 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'&&e.key!
 show(pick());
 const FB={"apiKey": "AIzaSyDk7JPh6xz2VpAxF7lp0-eiD5yjhix3Xhc", "authDomain": "math55.firebaseapp.com", "projectId": "math55", "storageBucket": "math55.firebasestorage.app", "messagingSenderId": "894479029744", "appId": "1:894479029744:web:febee2fd8c5eba55477935"};
 (function(){if(!FB||location.hash==='#selftest')return;
-const box=$('acct'),UK='m55gym.uid';let au=null,tm=null,user=null;
-const ui=(msg)=>{box.innerHTML=user?'<span class="who">'+esc(user.email)+'</span><button class="chip" id="so">Sign out</button>':'<button class="chip on" id="si">Sign in with Harvard email</button>';
- $('acctmsg').textContent=msg||(user?'':'Sign in to save your progress across devices.');
- if(user)$('so').onclick=()=>au.signOut();else $('si').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});au.signInWithPopup(p).catch(e=>{if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')ui('Sign-in failed ('+e.code+').')})}};
+const box=$('acct'),UK='m55gym.uid';let au=null,tm=null,user=null;document.body.classList.add('locked');
+const signin=()=>{if(!au)return;const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});au.signInWithPopup(p).catch(e=>{if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')ui('Sign-in failed ('+e.code+').')})};$('gsi').onclick=signin;
+const ui=(msg)=>{document.body.classList.toggle('locked',!user);box.innerHTML=user?'<span class="who">'+esc(user.email)+'</span><button class="chip" id="so">Sign out</button>':'';
+ $('acctmsg').textContent=user?(msg||''):'';$('gmsg').textContent=user?'':(msg||'');$('gsi').disabled=false;$('gsi').textContent='Sign in with Harvard email';
+ if(user)$('so').onclick=()=>au.signOut()};
 const push=()=>{if(!cloud)return;clearTimeout(tm);tm=setTimeout(()=>{const ref=cloud;if(!ref)return;ref.set({s:JSON.stringify(S),xp:S.xp||0,step:S.step||0,t:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>ui('Saved to your account.')).catch(e=>ui('Could not save ('+e.code+'). Progress is still kept in this browser.'))},1500)};
 cloudPush=push;
 const ld=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
@@ -154,7 +155,7 @@ ld(V+'app-compat.js').then(()=>Promise.all([ld(V+'auth-compat.js'),ld(V+'firesto
    try{localStorage.setItem(UK,u.uid)}catch(e){}
    cloud=ref;save();last=null;show(pick());ui('Progress loaded from your account.')}
   catch(e){ui('Could not load your progress ('+e.code+'). It is still kept in this browser.')}})
-}).catch(()=>{$('acctmsg').textContent='Sign-in is unavailable right now.'})})();
+}).catch(()=>{$('gsi').textContent='Sign-in unavailable';$('gmsg').textContent='Could not reach the sign-in service. Check your connection and reload.'})})();
 
 if(location.hash==='#selftest'){let n=0,log={mc:0,order:0,recall:0};const tick=()=>{if(n++>400||CARDS.every(c=>st(c).lv>=3)){let bad=[];CARDS.forEach(c=>[c.asks,c.idea,c.hook,c.watch||''].concat(c.steps).forEach(x=>{const b=TEXERR;fmt(x);if(TEXERR>b)bad.push(c.id)}));document.title='TEST '+JSON.stringify({texbad:[...new Set(bad)],steps:S.step,mast:CARDS.filter(c=>st(c).lv>=3).length,total:CARDS.length,log,xp:S.xp});return}
  const nx=$('next');if(nx){nx.click();return tick()}
