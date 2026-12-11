@@ -50,6 +50,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:11px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--card)}
 .btn kbd{background:transparent;opacity:.7}
 .chip.pc{border:1px solid var(--line);background:#fff;min-width:38px}.chip.pc.on{background:var(--amber);border-color:var(--amber);color:#fff}#pchips{margin-top:-6px}
+#jk{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.jk{position:absolute;font-family:var(--ser);font-style:italic;font-size:15px;line-height:1.4;color:#1F2A30;opacity:0;animation:jk 16s linear forwards}@keyframes jk{0%{opacity:0;transform:translateY(20px) rotate(var(--r))}12%{opacity:.3}85%{opacity:.3}100%{opacity:0;transform:translateY(-50px) rotate(var(--r))}}@media(prefers-reduced-motion:reduce){@keyframes jk{0%,100%{opacity:0}12%,85%{opacity:.3}}}
 .lede{color:var(--mut);font-size:15.5px;line-height:1.6;margin:0 0 22px;max-width:700px}.lede i{font-style:normal;color:var(--crim)}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .mode{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 20px;min-height:150px;text-align:center;font:inherit;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:8px;box-shadow:0 1px 3px rgba(31,42,48,.05);transition:border-color .15s,transform .08s,box-shadow .15s}
@@ -84,7 +85,7 @@ body.locked #gate{display:block;background:#fff;border:1px solid #E7E0D4;border-
 <div style="margin-top:16px"><button class="chip" id="reset">Reset progress</button></div></div>
 <div class="sec how"><h2>How this works</h2>
 <p>Every problem starts with <b>Learn</b>: you read the key idea and the proof skeleton. Then it is tested in three stages. <b>1. Pick the key idea</b> links the problem to its trick. <b>2. Rebuild the proof</b> puts the steps in order. <b>3. Open recall</b>: write or say the proof from memory, as you will on the final, then compare with the solution and grade yourself honestly.</p>
-<p>A miss drops the problem one stage and brings it back after three cards. Passes bring it back at growing gaps, so the ones you know stay out of the way. Only about seven problems are in play at once. Keys: <kbd>1</kbd>–<kbd>6</kbd> choose, <kbd>Enter</kbd> next, <kbd>H</kbd> hint.</p></div>
+<p>A miss drops the problem one stage and brings it back after three cards. Passes bring it back at growing gaps, so the ones you know stay out of the way. Only about seven problems are in play at once. Keys: <kbd>1</kbd>–<kbd>6</kbd> choose, <kbd>Enter</kbd> next, <kbd>H</kbd> hint.</p><p><button class="chip" id="jtog" style="border:1px solid var(--line);padding-left:12px"></button></p></div>
 </section>
 <section id="study" style="display:none">
 <div class="srow"><button class="chip" id="homeb">← All modes</button><span id="mname"></span></div>
@@ -171,6 +172,15 @@ document.addEventListener('keydown',e=>{if($('study').style.display==='none')ret
  if(e.key==='Enter'){if(n){e.preventDefault();n.click()}else if($('rev'))$('rev').click()}
  else if(/^[1-6]$/.test(e.key)){if(busy==='g'){const b=document.querySelector('[data-g="'+['bad','mid','ok'][+e.key-1]+'"]');if(b)b.click()}else{const b=[...document.querySelectorAll('#stage .opt:not(.used)')].find(x=>x.querySelector('.k').textContent===e.key);if(b&&!b.disabled)b.click()}}
  else if(e.key.toLowerCase()==='h'&&$('hbtn'))$('hbtn').click()});
+const JOKES=["Your pset 7 is still being graded. So is pset 6.", "The grading is left as an exercise to the TFs.", "The proof is trivial. It is also four pages.", "This is trivial. (Three hours later.)", "The remaining 105 problems are trivial.", "Joe Harris has been calling this trivial since before your parents met.", "Joe Harris learned Galois theory when it was still breaking news.", "Joe Harris remembers when the Monster group was just a baby.", "When Joe Harris started teaching, the notes were 12 pages.", "The lecture notes are 574 pages. The final is three hours. Good luck.", "The proof is left as an exercise to the reader.", "Sleep is left as an exercise to the reader.", "The final is left as an exercise to the reader.", "Diagonalise the semester and read off the eigenvalues: all of them are zero.", "When in doubt, write p + 1.", "Midterm strategy: write p + 1, collect full marks, leave."];
+(function(){const JK='m55gym.jokes',on=()=>{try{return localStorage.getItem(JK)!=='off'}catch(e){return true}},tg=$('jtog'),lab=()=>{tg.textContent='Background jokes: '+(on()?'on':'off')};lab();
+tg.onclick=()=>{try{localStorage.setItem(JK,on()?'off':'on')}catch(e){}lab();if(!on())L.innerHTML=''};
+const L=document.createElement('div');L.id='jk';document.body.appendChild(L);if(location.hash==='#selftest')return;let bag=[];
+function one(){if(on()&&!document.hidden){if(!bag.length)bag=shuf(JOKES);const d=document.createElement('div');d.className='jk';d.innerHTML=esc(bag.pop()).replace(/p \+ 1/g,'<i>p</i> + 1');
+ const W=innerWidth,m=(W-880)/2;let w,x;if(m>=170){w=Math.min(m-30,260);x=Math.random()<.5?15+Math.random()*(m-w-30):W-m+15+Math.random()*(m-w-30)}else{w=Math.min(260,W-40);x=20+Math.random()*(W-w-40)}
+ d.style.width=w+'px';d.style.left=x+'px';d.style.top=(14+Math.random()*66)+'vh';d.style.setProperty('--r',(Math.random()*6-3).toFixed(1)+'deg');L.appendChild(d);setTimeout(()=>d.remove(),16000)}
+ setTimeout(one,13000+Math.random()*9000)}
+setTimeout(one,3500)})();
 $('brand').onclick=()=>go('home');hud();
 const FB={"apiKey": "AIzaSyDk7JPh6xz2VpAxF7lp0-eiD5yjhix3Xhc", "authDomain": "math55.firebaseapp.com", "projectId": "math55", "storageBucket": "math55.firebasestorage.app", "messagingSenderId": "894479029744", "appId": "1:894479029744:web:febee2fd8c5eba55477935"};
 (function(){if(!FB||location.hash==='#selftest')return;
