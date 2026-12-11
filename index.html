@@ -176,7 +176,7 @@ document.addEventListener('keydown',e=>{if($('study').style.display==='none')ret
  else if(e.key.toLowerCase()==='h'&&$('hbtn'))$('hbtn').click()});
 const JOKES=["Your pset 7 is still being graded. So is pset 6.", "The grading is left as an exercise to the TFs.", "The proof is trivial. It is also four pages.", "This is trivial. (Three hours later.)", "The remaining 105 problems are trivial.", "Joe Harris has been calling this trivial since before your parents met.", "Joe Harris learned Galois theory when it was still breaking news.", "Joe Harris remembers when the Monster group was just a baby.", "When Joe Harris started teaching, the notes were 12 pages.", "The lecture notes are 574 pages. The final is three hours. Good luck.", "The proof is left as an exercise to the reader.", "Sleep is left as an exercise to the reader.", "The final is left as an exercise to the reader.", "Diagonalise the semester and read off the eigenvalues: all of them are zero.", "When in doubt, write p + 1.", "Midterm strategy: write p + 1, collect full marks, leave."];
 (function(){const JK='m55gym.jokes',on=()=>{try{return localStorage.getItem(JK)!=='off'}catch(e){return true}},tg=$('jtog'),lab=()=>{tg.textContent='Background jokes: '+(on()?'on':'off')};lab();
-const L=document.createElement('div');L.id='jk';document.body.appendChild(L);let cur=null,old=[],bag=[],t0=0;const LIFE=90;
+const L=document.createElement('div');L.id='jk';document.body.appendChild(L);let cur=null,old=[],bag=[],t0=0;const LIFE=60,topw=()=>{const h=document.querySelector('header'),r=h&&h.getBoundingClientRect();return r&&r.height?Math.max(0,r.bottom)+6:0};
 tg.onclick=()=>{try{localStorage.setItem(JK,on()?'off':'on')}catch(e){}lab();if(!on()){L.innerHTML='';cur=null;old=[]}};
 if(location.hash==='#selftest')return;
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -184,15 +184,15 @@ const put=a=>{a.el.style.transform='translate3d('+a.x.toFixed(1)+'px,'+a.y.toFix
 function boom(x,y){L.dataset.b=(+L.dataset.b||0)+1;const b=document.createElement('div');b.className='bm';b.style.left=x+'px';b.style.top=y+'px';const col=['#A51C30','#2F6F6B','#5A6B74','#d3a13b'];let h='<b></b>';for(let i=0;i<14;i++){const g=rnd(0,6.283),d=rnd(24,70);h+='<i style="--dx:'+(Math.cos(g)*d).toFixed(0)+'px;--dy:'+(Math.sin(g)*d).toFixed(0)+'px;background:'+col[i%4]+'"></i>'}b.innerHTML=h;L.appendChild(b);setTimeout(()=>b.remove(),950)}
 function make(from){if(!bag.length)bag=shuf(JOKES);const el=document.createElement('div');el.className='jk';el.innerHTML=esc(bag.pop()).replace(/p \+ 1/g,'<i>p</i> + 1');L.appendChild(el);
  const W=innerWidth,H=innerHeight,w=Math.min(240,W-40);el.style.width=w+'px';const h=el.offsetHeight,sp=still?0:rnd(26,34);let a={el,w,h,r:rnd(-9,9),age:0,s:1,wait:0};
- if(from){a.x=Math.max(0,Math.min(W-w,from.x+from.w/2-w/2));a.y=Math.max(0,Math.min(H-h,from.y+from.h/2-h/2));const n=Math.hypot(from.vx,from.vy)||1;a.vx=from.vx/n*sp;a.vy=from.vy/n*sp;a.wait=.35}
- else{a.x=rnd(10,W-w-10);a.y=rnd(70,Math.max(80,H-h-20));let g;do{g=rnd(0,6.283)}while(Math.abs(Math.cos(g))<.35||Math.abs(Math.sin(g))<.35);a.vx=Math.cos(g)*sp;a.vy=Math.sin(g)*sp}
+ if(from){a.x=Math.max(0,Math.min(W-w,from.x+from.w/2-w/2));a.y=Math.max(topw(),Math.min(H-h,from.y+from.h/2-h/2));const n=Math.hypot(from.vx,from.vy)||1;a.vx=from.vx/n*sp;a.vy=from.vy/n*sp;a.wait=.35}
+ else{a.x=rnd(10,W-w-10);a.y=rnd(topw()+10,Math.max(topw()+20,H-h-20));let g;do{g=rnd(0,6.283)}while(Math.abs(Math.cos(g))<.35||Math.abs(Math.sin(g))<.35);a.vx=Math.cos(g)*sp;a.vy=Math.sin(g)*sp}
  put(a);return a}
 function frame(t){const dt=Math.min(.05,(t-t0)/1000||0);t0=t;
  if(on()&&!document.hidden){const W=innerWidth,H=innerHeight;
   if(!cur)cur=make();const a=cur;a.age+=dt;let hit=null;
   if(a.age>a.wait){a.x+=a.vx*dt;a.y+=a.vy*dt}
   if(a.x<=0&&a.vx<0){a.x=0;a.vx=-a.vx;hit=[0,a.y+a.h/2]}else if(a.x+a.w>=W&&a.vx>0){a.x=W-a.w;a.vx=-a.vx;hit=[W,a.y+a.h/2]}
-  if(a.y<=0&&a.vy<0){a.y=0;a.vy=-a.vy;hit=[a.x+a.w/2,0]}else if(a.y+a.h>=H&&a.vy>0){a.y=H-a.h;a.vy=-a.vy;hit=[a.x+a.w/2,H]}
+  const T=topw();if(a.y<=T&&a.vy<0){a.y=T;a.vy=-a.vy;hit=[a.x+a.w/2,T]}else if(a.y+a.h>=H&&a.vy>0){a.y=H-a.h;a.vy=-a.vy;hit=[a.x+a.w/2,H]}
   a.el.style.opacity=(.3*Math.max(0,Math.min(1,(a.age-a.wait)/1.4))).toFixed(3);put(a);
   if(a.age>=LIFE&&(hit||still)){if(hit)boom(hit[0],hit[1]);a.out=0;old.push(a);cur=make(a)}
   old.forEach(o=>{o.out+=dt;const k=Math.max(0,1-o.out/.55);o.s=.75+.25*k;o.el.style.opacity=(.3*k).toFixed(3);put(o);if(k<=0)o.el.remove()});old=old.filter(o=>o.out<.55)}
