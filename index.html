@@ -49,6 +49,7 @@ textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:
 .conf{position:fixed;top:-10px;width:8px;height:12px;border-radius:2px;z-index:8;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:11px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--card)}
 .btn kbd{background:transparent;opacity:.7}
+.chip.pc{border:1px solid var(--line);background:#fff;min-width:38px}.chip.pc.on{background:var(--amber);border-color:var(--amber);color:#fff}#pchips{margin-top:-6px}
 .lede{color:var(--mut);font-size:15.5px;line-height:1.6;margin:0 0 22px;max-width:700px}.lede i{font-style:normal;color:var(--crim)}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .mode{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 20px;min-height:150px;text-align:center;font:inherit;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:8px;box-shadow:0 1px 3px rgba(31,42,48,.05);transition:border-color .15s,transform .08s,box-shadow .15s}
@@ -74,7 +75,7 @@ body.locked #gate{display:block;background:#fff;border:1px solid #E7E0D4;border-
 <p class="lede">Practice for the Math 55 final. Every problem from the eleven problem sets, each with its key idea and a proof skeleton to learn and then reproduce from memory. The outlines were written with AI from a student's own solutions and <i>were not reviewed by the teaching team, so they may contain errors</i>.</p>
 <div class="modes">
 <button class="mode" data-m="smart"><b>Learn, then test</b><span>Start here. Each new problem opens with its solution, then comes back as a test until it sticks. Pick one homework or all of them.</span><em id="resume"></em></button>
-<button class="mode" data-m="read"><b>Read solutions</b><span>Every key idea and proof skeleton in order, with no testing.</span></button>
+<button class="mode" data-m="read"><b>Read solutions</b><span>Every key idea and proof skeleton, with no testing. Jump straight to any homework and problem.</span></button>
 <button class="mode" data-m="recall"><b>Exam-style recall</b><span>Write each proof from memory, as on the final, then compare and grade yourself.</span></button>
 </div>
 <em id="weakn" hidden></em><div id="hwpick" style="display:none"><span class="stat">Choose a homework to start:</span><div class="chips" id="hwchips"></div></div>
@@ -87,7 +88,7 @@ body.locked #gate{display:block;background:#fff;border:1px solid #E7E0D4;border-
 </section>
 <section id="study" style="display:none">
 <div class="srow"><button class="chip" id="homeb">← All modes</button><span id="mname"></span></div>
-<div class="chips" id="chips"></div>
+<div class="chips" id="chips"></div><div class="chips" id="pchips"></div>
 <select id="mode" hidden><option value="smart"></option><option value="read"></option><option value="mc"></option><option value="order"></option><option value="recall"></option></select>
 <div class="card" id="stage"></div>
 </section>
@@ -128,6 +129,7 @@ function hud(){$('seen').textContent=CARDS.filter(c=>st(c).seen).length;$('due')
  const due=CARDS.filter(c=>st(c).seen&&st(c).lv<3&&st(c).due<=S.step).length,sn=CARDS.filter(c=>st(c).seen).length,wk=CARDS.filter(isweak).length;$('resume').textContent=sn?(due?due+' due for review now':'Continue where you left off'):'';$('weakn').textContent=wk?wk+' problem'+(wk>1?'s':''):'';
  $('hwchips').innerHTML=DATA.map(h=>{const cs=CARDS.filter(c=>c.hw===h.hw),d=cs.filter(c=>st(c).lv>=3).length;return '<button class="chip" data-hh="'+h.hw+'" title="'+esc(h.topic)+'" style="border:1px solid var(--line)">HW'+h.hw+'<small>'+d+'/'+cs.length+'</small></button>'}).join('');
  $('chips').innerHTML='<button class="chip'+(filt?'':' on')+'" data-h="0">All</button>'+DATA.map(h=>{const cs=CARDS.filter(c=>c.hw===h.hw),d=cs.filter(c=>st(c).lv>=3).length;return '<button class="chip'+(filt===h.hw?' on':'')+'" data-h="'+h.hw+'" title="'+esc(h.topic)+'">HW'+h.hw+'<small>'+d+'/'+cs.length+'</small></button>'}).join('');
+ const rd=$('mode').value==='read'&&cur,ph=rd?(filt||cur.hw):0;$('pchips').style.display=rd?'':'none';$('pchips').innerHTML=rd?'<span class="stat" style="align-self:center;margin-right:6px">HW'+ph+' problem</span>'+CARDS.map((c,i)=>c.hw===ph?'<button class="chip pc'+(c===cur?' on':'')+'" data-p="'+i+'">'+esc(c.name.replace(/^Problem\s*/,''))+'</button>':'').join(''):'';
  $('map').innerHTML=CARDS.map((c,i)=>{const s=st(c);return '<button class="tile '+(s.bad?'seen0':s.lv?'l'+s.lv:(s.seen?'rd':''))+(c===cur?' cur':'')+'" data-i="'+i+'" title="HW'+c.hw+' '+esc(c.name)+'">'+c.hw+'</button>'}).join('')}
 function grade(c,res){const s=st(c),was=s.lv;s.seen=1;S.step++;
  if(res==='ok'){s.bad=0;if($('mode').value==='smart'||was<3)s.lv=Math.min(3,was+1);s.due=S.step+[3,6,14,40][s.lv]}
@@ -160,6 +162,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.id==='homeb'||t.id==='homeb2'){go('home')}
  else if(t.classList.contains('mode')){const m=t.dataset.m;if(m==='hw'){const h=$('hwpick');h.style.display=h.style.display==='none'?'':'none';if(h.style.display==='')h.scrollIntoView({block:'nearest'})}else{filt=0;start(m)}}
  else if(t.dataset.hh){filt=+t.dataset.hh;start('smart')}
+ else if(t.dataset.p!==undefined){show(CARDS[+t.dataset.p])}
  else if(t.dataset.h!==undefined&&t.classList.contains('chip')){filt=+t.dataset.h;again()}
  else if(t.classList.contains('tile')){$('mname').textContent='Solution';go('study');show(CARDS[+t.dataset.i],'study')}
  else if(t.id==='reset'){if(t.dataset.arm){S={step:0,xp:0,combo:0,cards:{}};save();t.textContent='Reset progress';delete t.dataset.arm;last=null;hud()}else{t.dataset.arm=1;t.textContent='Click again to erase all progress';setTimeout(()=>{t.textContent='Reset progress';delete t.dataset.arm},3000)}}});
