@@ -73,14 +73,11 @@ body.locked #gate{display:block;background:#fff;border:1px solid #E7E0D4;border-
 <section id="home">
 <p class="lede">Practice for the Math 55 final. Every problem from the eleven problem sets, each with its key idea and a proof skeleton to learn and then reproduce from memory. The outlines were written with AI from a student's own solutions and <i>were not reviewed by the teaching team, so they may contain errors</i>.</p>
 <div class="modes">
-<button class="mode" data-m="smart"><b>Learn, then test</b><span>Start here. Each new problem opens with its solution, then comes back as a test at growing gaps until it sticks.</span><em id="resume"></em></button>
+<button class="mode" data-m="smart"><b>Learn, then test</b><span>Start here. Each new problem opens with its solution, then comes back as a test until it sticks. Pick one homework or all of them.</span><em id="resume"></em></button>
 <button class="mode" data-m="read"><b>Read solutions</b><span>Every key idea and proof skeleton in order, with no testing.</span></button>
-<button class="mode" data-m="hw"><b>Choose a homework</b><span>Work through one problem set at a time.</span></button>
-<button class="mode" data-m="weak"><b>Weak spots</b><span>Only the problems you missed or have not mastered yet.</span><em id="weakn"></em></button>
-<button class="mode" data-m="order"><b>Rebuild proofs</b><span>Put the steps of each proof in the right order.</span></button>
 <button class="mode" data-m="recall"><b>Exam-style recall</b><span>Write each proof from memory, as on the final, then compare and grade yourself.</span></button>
 </div>
-<div id="hwpick" style="display:none"><span class="stat">Choose a homework to start:</span><div class="chips" id="hwchips"></div></div>
+<em id="weakn" hidden></em><div id="hwpick" style="display:none"><span class="stat">Choose a homework to start:</span><div class="chips" id="hwchips"></div></div>
 <div id="homemsg"></div>
 <div class="sec"><h2 class="ser">Your progress</h2><div class="legend">Click a tile to read that solution.<span></span>new<span class="r"></span>read<span class="m"></span>missed last time<span class="a"></span>knows idea<span class="b"></span>knows steps<span class="c"></span>mastered</div><div class="map" id="map"></div>
 <div style="margin-top:16px"><button class="chip" id="reset">Reset progress</button></div></div>
